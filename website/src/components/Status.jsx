@@ -1,20 +1,23 @@
+
 import Reveal from './Reveal'
 import { handleSpotlightMove } from '../lib/spotlight'
 import './Status.css'
 
 const WORKING = [
-  'Device pairing between host and client',
-  'Offer/answer exchange and ICE negotiation',
-  'Live screen streaming, glass to glass',
-  'Remote cursor movement',
-  'Remote left-click',
+  'Six-character pairing between Windows Host and Android Client',
+  'WebRTC offer, answer and ICE candidate exchange',
+  'Live Windows screen streaming to Android',
+  'Remote cursor movement and mouse clicks',
+  'Right-click, double-click and drag-and-drop',
+  'Two-finger scrolling and Android keyboard input',
+  'Keyboard shortcuts with Ctrl, Alt and Shift',
+  'STUN connectivity and Metered TURN relay support',
 ]
 
-const IN_PROGRESS = [
-  'Right-click and double-click',
-  'Scroll input',
-  'Keyboard input',
-  'Native Android client (replacing the browser test client)',
+const NOT_INCLUDED = [
+  'Audio streaming',
+  'Clipboard synchronization',
+  'File transfer between devices',
 ]
 
 function Status() {
@@ -23,21 +26,44 @@ function Status() {
       <div className="container">
         <Reveal className="section-head" as="div">
           <span className="section-kicker mono">section · 04</span>
-          <h2>What's actually working right now</h2>
-          <p>Nexadesk is a project in active, irregular progress. This is the real state of it, not a roadmap dressed up as a feature list.</p>
+          <h2>Where NexaDesk stands</h2>
+          <p>
+            The core remote desktop workflow is implemented:
+            connect a Windows machine, pair an Android device,
+            view the screen and control it remotely. Here is what
+            the current build includes and what remains outside
+            its scope.
+          </p>
         </Reveal>
 
         <div className="status__grid">
-          <Reveal className="status__panel accent-top spotlight status__panel--live" as="div" onMouseMove={handleSpotlightMove}>
+          <Reveal
+            className="status__panel accent-top spotlight status__panel--live"
+            as="div"
+            onMouseMove={handleSpotlightMove}
+          >
             <h3 className="status__group-title">
               <span className="status__dot status__dot--live" />
-              Working end to end
+              Working in the current build
             </h3>
+
             <ul className="status__list">
               {WORKING.map((item) => (
                 <li key={item}>
-                  <svg className="status__icon" width="14" height="14" viewBox="0 0 14 14" fill="none">
-                    <path d="M2.5 7.2 L5.6 10.3 L11.5 3.8" stroke="var(--connected)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+                  <svg
+                    className="status__icon"
+                    width="14"
+                    height="14"
+                    viewBox="0 0 14 14"
+                    fill="none"
+                  >
+                    <path
+                      d="M2.5 7.2 L5.6 10.3 L11.5 3.8"
+                      stroke="var(--connected)"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
                   </svg>
                   {item}
                 </li>
@@ -45,13 +71,19 @@ function Status() {
             </ul>
           </Reveal>
 
-          <Reveal className="status__panel accent-top spotlight" as="div" delay={90} onMouseMove={handleSpotlightMove}>
+          <Reveal
+            className="status__panel accent-top spotlight"
+            as="div"
+            delay={90}
+            onMouseMove={handleSpotlightMove}
+          >
             <h3 className="status__group-title">
               <span className="status__dot status__dot--pending" />
-              Not built yet
+              Not included yet
             </h3>
+
             <ul className="status__list status__list--pending">
-              {IN_PROGRESS.map((item) => (
+              {NOT_INCLUDED.map((item) => (
                 <li key={item}>
                   <span className="status__icon status__icon--ring" />
                   {item}

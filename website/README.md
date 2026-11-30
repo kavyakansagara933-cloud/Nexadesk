@@ -1,53 +1,249 @@
-# Nexadesk — frontend
 
-Marketing/landing page for **Nexadesk**, a WebRTC remote desktop project: an Electron host app streams a Windows screen directly to a browser and accepts remote mouse input back over the same peer connection.
+# NexaDesk Website
 
-This repo is the frontend only — it documents and presents the project. The actual host app, signaling server, and control pipeline live in their own repos.
+The official website for **NexaDesk**, a real-time remote desktop system that connects a Windows PC to an Android device using WebRTC.
 
-## Stack
+The website presents the platform, its architecture, technology stack, capabilities and published releases.
 
-- React 19 + Vite
-- Plain CSS with a small custom design-token system (no UI framework) — see `src/index.css`
-- No external animation libraries — the hero's cursor-travel animation is hand-written in CSS keyframes and respects `prefers-reduced-motion`
+The website is part of the main NexaDesk monorepo. The actual remote desktop implementation is maintained alongside it.
 
-## Structure
+## NexaDesk Platform
 
+NexaDesk consists of four main components:
+
+| Component | Description | Technology |
+|---|---|---|
+| Windows Host | Captures and streams the Windows desktop and executes remote input | Electron, Node.js |
+| Android Client | Displays the desktop and provides touch and keyboard controls | React Native, TypeScript |
+| Browser Test Client | Tests WebRTC connections with the Windows Host | HTML, JavaScript |
+| Signaling Server | Handles pairing and WebRTC connection negotiation | Node.js, WebSocket |
+
+### Core capabilities
+
+- Six-character device pairing.
+- Real-time Windows screen streaming.
+- WebRTC peer-to-peer communication.
+- STUN connectivity and Metered TURN relay support.
+- Remote cursor movement and mouse controls.
+- Left-click, right-click and double-click.
+- Drag-and-drop and two-finger scrolling.
+- Android keyboard input and modifier shortcuts.
+- Resolution-independent mouse coordinates.
+
+Audio streaming, clipboard synchronization and file transfer are not currently included.
+
+## Technology Stack
+
+### Website
+
+- React 19
+- Vite 8
+- JavaScript and JSX
+- Custom CSS design system
+- Self-hosted static fonts
+- CSS animations and transitions
+
+### Remote Desktop Platform
+
+- Electron and Node.js
+- React Native and TypeScript
+- WebRTC
+- WebRTC DataChannel
+- WebSocket signaling
+- STUN and TURN
+- Metered TURN integration
+- Render deployment for the signaling server
+
+## Website Structure
+
+The website is located at `website/` in the main repository.
+
+```text
+website/
+├── public/
+├── src/
+│   ├── assets/
+│   │   └── fonts/
+│   ├── components/
+│   │   ├── Nav.jsx
+│   │   ├── Hero.jsx
+│   │   ├── Features.jsx
+│   │   ├── HowItWorks.jsx
+│   │   ├── SpecStrip.jsx
+│   │   ├── Status.jsx
+│   │   ├── CTA.jsx
+│   │   ├── Footer.jsx
+│   │   ├── Reveal.jsx
+│   │   ├── CustomCursor.jsx
+│   │   ├── CursorTrail.jsx
+│   │   └── ScrollProgress.jsx
+│   ├── lib/
+│   ├── theme/
+│   ├── App.jsx
+│   ├── main.jsx
+│   ├── index.css
+│   ├── fonts.css
+│   └── siteConfig.js
+├── index.html
+├── package.json
+├── package-lock.json
+└── vite.config.js
 ```
-src/
-  App.jsx              assembles the page from sections
-  index.css            design tokens, resets, shared button/section styles
-  components/
-    Nav.jsx / .css      sticky nav with mobile sheet menu
-    Hero.jsx / .css     headline + the client→host cursor animation
-    SpecStrip.jsx       real transport/host/client tech readout
-    HowItWorks.jsx      the actual 4-step data flow (capture → stream → control channel → input)
-    Status.jsx          honest "working today" vs "not built yet" list
-    CTA.jsx             link out to source
-    Footer.jsx
-```
 
-## Getting started
+## Getting Started
+
+### Prerequisites
+
+- Node.js 22 or newer.
+- npm.
+- Git.
+
+### 1. Clone the monorepo
 
 ```bash
-npm install
-npm run dev       # local dev server
-npm run build     # production build to dist/
-npm run preview   # preview the production build
+git clone https://github.com/kavyakansagara933-cloud/Nexadesk.git
 ```
 
-## Deploying to GitHub Pages
+Navigate into the repository:
 
-A workflow at `.github/workflows/deploy.yml` builds and deploys automatically
-on every push to `main`. One-time setup after pushing this repo to GitHub:
+```bash
+cd Nexadesk
+```
 
-1. In the repo, go to **Settings → Pages** and set **Source** to "GitHub Actions".
-2. If your repo name isn't `nexadesk-frontend`, edit `VITE_BASE_PATH` in the
-   workflow file (and nowhere else — Vite reads it at build time) to match.
-3. Push to `main` — the site builds and deploys automatically after that.
+### 2. Navigate to the website
 
-## Design notes
+```bash
+cd website
+```
 
-- Palette: cool graphite paper (`#F1F1EC`) and near-black ink, with a single loud accent (`#FF3E7F`) reserved for the live cursor/CTA — deliberately not the blue that most remote-desktop tools default to.
-- Type: a strict four-font system, self-hosted as static `.woff2` files (no Google Fonts CDN, no variable fonts) — `Bricolage Grotesque` (600/700) for the hero and major headings, `Hanken Grotesk` (400–700) as the default body/UI font everywhere else, `IBM Plex Mono` (400/500) reserved for technical labels (transport, host, status), and `Instrument Serif` italic used on exactly two words site-wide as a deliberate editorial accent. Roles are enforced via `--font-display` / `--font-body` / `--font-mono` / `--font-accent` in `src/index.css`, with font files in `src/assets/fonts/` and declarations in `src/fonts.css`.
-- Dark mode is a designed counterpart, not an inverted filter — light represents the paper/editorial side, dark represents the machine/runtime side. Toggle lives in the nav, persists via `localStorage`, and respects `prefers-color-scheme` on first visit. All theme values are CSS custom properties in `src/index.css` under `:root[data-theme='dark']`.
-- The "Status" section is not marketing copy — it's a real list of what the underlying project can and can't do yet, updated as the project progresses.
+### 3. Install dependencies
+
+```bash
+npm ci
+```
+
+### 4. Start the development server
+
+```bash
+npm run dev
+```
+
+Open the local URL printed by Vite, normally:
+
+```text
+http://localhost:5173/
+```
+
+### 5. Build for production
+
+```bash
+npm run build
+```
+
+The production output is generated in:
+
+```text
+website/dist/
+```
+
+### 6. Preview the production build
+
+```bash
+npm run preview
+```
+
+## GitHub Pages Deployment
+
+The website is deployed using GitHub Actions from the main NexaDesk monorepo.
+
+The workflow is located at:
+
+```text
+.github/workflows/deploy-website.yml
+```
+
+The workflow:
+
+1. Checks out the NexaDesk monorepo.
+2. Sets up Node.js.
+3. Installs website dependencies from `website/package-lock.json`.
+4. Builds the website from the `website/` directory.
+5. Uses `/Nexadesk/` as the Vite base path.
+6. Publishes `website/dist/` to GitHub Pages.
+
+Deployment is triggered by pushes to `main` that change files under `website/` or the website deployment workflow. It can also be started manually using `workflow_dispatch`.
+
+### GitHub Pages setup
+
+In the NexaDesk repository:
+
+1. Open **Settings → Pages**.
+2. Under **Build and deployment**, select **GitHub Actions** as the source.
+3. Check the Actions tab for the website deployment workflow.
+4. Confirm that the deployment completes successfully.
+
+The expected project-site URL is:
+
+```text
+https://kavyakansagara933-cloud.github.io/Nexadesk/
+```
+
+The URL is available once GitHub Pages has been enabled and the first deployment succeeds.
+
+## Design System
+
+The website uses a custom visual system rather than a UI framework.
+
+### Typography
+
+Four self-hosted font families are used:
+
+- **Bricolage Grotesque:** Major headings and display typography.
+- **Hanken Grotesk:** Body text and interface elements.
+- **IBM Plex Mono:** Technical labels and metadata.
+- **Instrument Serif:** Editorial accent typography.
+
+Font files are stored in:
+
+```text
+src/assets/fonts/
+```
+
+### Visual design
+
+- Graphite-inspired light and dark themes.
+- Custom CSS design tokens.
+- Responsive navigation.
+- Animated hero section.
+- Cursor interactions and scroll effects.
+- Reveal-on-scroll transitions.
+- Reduced-motion support.
+- Theme persistence using local storage.
+
+The dark theme is designed as a separate visual mode rather than a simple color inversion.
+
+## Repository Links
+
+**Main Repository**
+
+https://github.com/kavyakansagara933-cloud/Nexadesk
+
+**Releases and Downloads**
+
+https://github.com/kavyakansagara933-cloud/Nexadesk/releases
+
+**Latest Release**
+
+https://github.com/kavyakansagara933-cloud/Nexadesk/releases/latest
+
+## Development Notes
+
+The website is a presentation and documentation layer for the NexaDesk platform. It does not itself establish remote desktop sessions.
+
+The Windows Host, Android Client, Browser Test Client and Signaling Server contain the actual remote desktop implementation.
+
+Website content should be kept consistent with the capabilities implemented and verified in those components.
+
+---
+
+**NexaDesk — Your desktop, wherever you are.**
