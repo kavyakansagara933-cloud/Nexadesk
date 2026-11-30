@@ -1,3 +1,4 @@
+
 import Reveal from './Reveal'
 import { handleSpotlightMove } from '../lib/spotlight'
 import './Features.css'
@@ -5,8 +6,8 @@ import './Features.css'
 const FEATURES = [
   {
     tint: 'pink',
-    title: 'Peer-to-peer, not relayed',
-    body: 'Video goes straight from the host to your browser over WebRTC. The signaling server helps both sides find each other, then gets out of the way — it never touches your screen data.',
+    title: 'Adaptive WebRTC connectivity',
+    body: 'The signaling server coordinates pairing and connection setup. WebRTC uses a direct peer-to-peer path when possible, with Metered TURN relay support when network conditions require it.',
     icon: (
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
         <circle cx="5" cy="10" r="2.5" stroke="currentColor" strokeWidth="1.5" />
@@ -17,8 +18,8 @@ const FEATURES = [
   },
   {
     tint: 'violet',
-    title: 'One connection, both ways',
-    body: "The same peer connection that streams the screen out carries your mouse input back in, over a WebRTC data channel — no second server, no separate control protocol to keep in sync.",
+    title: 'Screen and control, one connection',
+    body: 'The Windows Host streams its desktop to the client while a WebRTC DataChannel carries mouse, touch and keyboard commands back to the host.',
     icon: (
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
         <path d="M4 7.5 L16 7.5 M13 4.5 L16 7.5 L13 10.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
@@ -28,8 +29,8 @@ const FEATURES = [
   },
   {
     tint: 'cyan',
-    title: 'No drivers to install',
-    body: "Capture runs through Electron's desktopCapturer and input lands through nut-js — both talking to what Windows already exposes, not a custom kernel-level recorder.",
+    title: 'Designed for Android control',
+    body: 'Use your phone like a trackpad. Move the cursor, click, drag, scroll with two fingers and type using the Android keyboard and shortcut controls.',
     icon: (
       <svg width="20" height="20" viewBox="0 0 20 20" fill="none">
         <rect x="3" y="3.5" width="14" height="10" rx="1.2" stroke="currentColor" strokeWidth="1.5" />
@@ -46,22 +47,26 @@ function Features() {
       <div className="container">
         <Reveal className="section-head" as="div">
           <span className="section-kicker mono">section · 02</span>
-          <h2>Why it's built this way</h2>
-          <p>A few deliberate choices in how Nexadesk moves data around — built <em className="accent-serif">without</em> shortcuts, and without a relay server pretending to be optional.</p>
+          <h2>Remote control, built around WebRTC</h2>
+          <p>
+            A Windows desktop, an Android client and a connection designed
+            to work across different networks — without putting the screen
+            stream through the signaling server.
+          </p>
         </Reveal>
 
         <div className="features__grid">
-          {FEATURES.map((f, i) => (
+          {FEATURES.map((feature, index) => (
             <Reveal
-              className={`feature-card accent-top spotlight feature-card--${f.tint}`}
-              key={f.title}
-              delay={i * 90}
+              className={`feature-card accent-top spotlight feature-card--${feature.tint}`}
+              key={feature.title}
+              delay={index * 90}
               as="div"
               onMouseMove={handleSpotlightMove}
             >
-              <span className="feature-card__icon">{f.icon}</span>
-              <h3 className="feature-card__title">{f.title}</h3>
-              <p className="feature-card__body">{f.body}</p>
+              <span className="feature-card__icon">{feature.icon}</span>
+              <h3 className="feature-card__title">{feature.title}</h3>
+              <p className="feature-card__body">{feature.body}</p>
             </Reveal>
           ))}
         </div>

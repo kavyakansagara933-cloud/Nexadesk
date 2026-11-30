@@ -1,17 +1,43 @@
+
 import './SpecStrip.css'
 
 const SPECS = [
-  { label: 'transport', value: 'WebRTC · P2P media + data channel', tint: 'pink' },
-  { label: 'signaling', value: 'Node.js over WSS', tint: 'violet' },
-  { label: 'host', value: 'Electron · desktopCapturer', tint: 'cyan' },
-  { label: 'input', value: 'nut-js · mouse move + left-click', tint: 'amber' },
-  { label: 'client', value: 'browser today · Android in progress', tint: 'neutral' },
+  {
+    label: 'transport',
+    value: 'WebRTC · media + DataChannel',
+    tint: 'pink',
+  },
+  {
+    label: 'signaling',
+    value: 'Node.js · WebSocket / WSS',
+    tint: 'violet',
+  },
+  {
+    label: 'host',
+    value: 'Electron · Windows desktop',
+    tint: 'cyan',
+  },
+  {
+    label: 'input',
+    value: 'nut-js · mouse + keyboard',
+    tint: 'amber',
+  },
+  {
+    label: 'client',
+    value: 'React Native · Android',
+    tint: 'neutral',
+  },
+  {
+    label: 'connectivity',
+    value: 'STUN · Metered TURN relay',
+    tint: 'violet',
+  },
 ]
 
 const LEGEND = [
   { tint: 'pink', meaning: 'connection' },
-  { tint: 'violet', meaning: 'signaling / data' },
-  { tint: 'cyan', meaning: 'capture / video' },
+  { tint: 'violet', meaning: 'signaling / connectivity' },
+  { tint: 'cyan', meaning: 'desktop / capture' },
   { tint: 'amber', meaning: 'input / control' },
 ]
 
@@ -25,15 +51,24 @@ function SpecStrip() {
               <span className={`spec-strip__dot spec-strip__dot--${spec.tint}`} />
               {spec.label}
             </span>
-            <span className="spec-strip__value">{spec.value}</span>
+
+            <span className="spec-strip__value">
+              {spec.value}
+            </span>
           </div>
         ))}
       </div>
 
       <div className="container spec-strip__legend">
-        <span className="spec-strip__legend-title mono">color key</span>
+        <span className="spec-strip__legend-title mono">
+          color key
+        </span>
+
         {LEGEND.map((item) => (
-          <span className="spec-strip__legend-item mono" key={item.tint}>
+          <span
+            className="spec-strip__legend-item mono"
+            key={item.tint}
+          >
             <span className={`spec-strip__dot spec-strip__dot--${item.tint}`} />
             {item.meaning}
           </span>
