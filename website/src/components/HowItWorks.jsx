@@ -7,7 +7,7 @@ const STEPS = [
     n: '01',
     tint: 'cyan',
     title: 'The Windows Host gets ready',
-    body: 'The Electron Host captures the Windows desktop, connects to the signaling server and generates a six-character pairing code for the Android client.',
+    body: 'The Electron Host captures the Windows desktop and connects to the signaling server. The server generates a six-character pairing code, which the Host displays for the Android client.',
     icon: (
       <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
         <rect x="2" y="3" width="14" height="9.5" rx="1.2" stroke="currentColor" strokeWidth="1.4" />
