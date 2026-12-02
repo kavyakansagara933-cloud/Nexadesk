@@ -56,13 +56,6 @@ const RTC_CONFIG = {
 // the signaling server sends (it can include a TURN relay).
 let iceServers = RTC_CONFIG.iceServers;
 
-// Testing aid: set true on BOTH Host and Android to prove TURN works.
-// Leave false for normal use.
-const FORCE_RELAY = false;
-
-// ICE candidates from Android can arrive before its SDP answer is applied.
-const pendingRemoteCandidates = [];
-
 startScreenCapture()
   .then((stream) => {
     screenStream = stream;
@@ -94,7 +87,32 @@ startScreenCapture()
 const commandQueue = [];
 let processingQueue = false;
 
+// A runaway or hostile sender can't build an endless backlog.
+const MAX_QUEUED_COMMANDS = 300;
+
+// The only command types the host will run.
+const KNOWN_COMMANDS = new Set([
+  "mouse-move",
+  "mouse-click",
+  "mouse-right-click",
+  "mouse-double-click",
+  "mouse-scroll",
+  "mouse-down",
+  "mouse-up",
+  "key-down",
+  "key-up",
+  "key-text",
+]);
+
 function enqueueCommand(command) {
+  if (
+    !command ||
+    typeof command !== "object" ||
+    !KNOWN_COMMANDS.has(command.type)
+  ) {
+    return;
+  }
+
   const last =
     commandQueue[commandQueue.length - 1];
 
@@ -105,8 +123,10 @@ function enqueueCommand(command) {
   ) {
     commandQueue[commandQueue.length - 1] =
       command;
-  } else {
+  } else if (commandQueue.length < MAX_QUEUED_COMMANDS) {
     commandQueue.push(command);
+  } else {
+    return;
   }
 
   if (!processingQueue) {
@@ -179,17 +199,63 @@ async function runCommand(command) {
     case "key-text":
       await window.nexaDesk.typeText(command.text);
       break;
-
-    default:
-      console.warn(
-        "Unknown control command:",
-        command.type
-      );
   }
 }
 
 
 /* ---------------- WEBRTC ---------------- */
+
+let disconnectTimer = null;
+
+// ICE candidates that arrive before the answer are kept until it is applied.
+let pendingCandidates = [];
+
+/**
+ * Lets go of every key and the mouse button, and forgets waiting
+ * commands. Called whenever a remote session ends, however it ends,
+ * so nothing is left stuck down on this PC.
+ */
+function releaseRemoteInput() {
+  commandQueue.length = 0;
+
+  window.nexaDesk.mouseUp().catch((err) => {
+    console.error("Failed to release mouse button:", err);
+  });
+
+  window.nexaDesk.releaseAllKeys().catch((err) => {
+    console.error("Failed to release keys:", err);
+  });
+}
+
+/**
+ * Ends the current WebRTC session completely.
+ */
+function closeConnection() {
+  clearTimeout(disconnectTimer);
+  disconnectTimer = null;
+
+  const channel = controlChannel;
+  const pc = peerConnection;
+
+  // Cleared first so the channel's own "close" event is ignored.
+  controlChannel = null;
+  peerConnection = null;
+  pendingCandidates = [];
+
+  if (channel) {
+    try {
+      channel.close();
+    } catch (err) {
+      // Already closed.
+    }
+  }
+
+  if (pc) {
+    pc.close();
+  }
+
+  releaseRemoteInput();
+}
 
 async function createPeerConnection() {
   if (!screenStream) {
@@ -198,31 +264,16 @@ async function createPeerConnection() {
     );
   }
 
-  const hasTurnServer = iceServers.some((server) => {
-    const urls = Array.isArray(server?.urls) ? server.urls : [server?.urls];
-    return urls.some((url) => typeof url === "string" && /^turns?:/i.test(url));
-  });
-
-  if (FORCE_RELAY && !hasTurnServer) {
-    throw new Error("TURN-only mode is enabled, but no TURN server was received.");
-  }
-
   // Close any previous connection before creating a new one.
-  if (peerConnection) {
-    peerConnection.close();
-  }
-  pendingRemoteCandidates.length = 0;
+  closeConnection();
 
-  peerConnection = new RTCPeerConnection({
-    iceServers,
-    iceTransportPolicy: FORCE_RELAY ? "relay" : "all",
-  });
+  const pc = new RTCPeerConnection({ iceServers });
+  const channel = pc.createDataChannel("control");
 
-  // Create the DataChannel used for remote control commands.
-  controlChannel =
-    peerConnection.createDataChannel("control");
+  peerConnection = pc;
+  controlChannel = channel;
 
-  controlChannel.addEventListener(
+  channel.addEventListener(
     "open",
     () => {
       console.log(
@@ -231,9 +282,14 @@ async function createPeerConnection() {
     }
   );
 
-  controlChannel.addEventListener(
+  channel.addEventListener(
     "message",
     (event) => {
+      // Ignore anything that is not text or not valid JSON.
+      if (typeof event.data !== "string") {
+        return;
+      }
+
       try {
         enqueueCommand(
           JSON.parse(event.data)
@@ -247,36 +303,19 @@ async function createPeerConnection() {
     }
   );
 
-  controlChannel.addEventListener(
+  channel.addEventListener(
     "close",
     () => {
+      // A channel from an older session closing is not our concern.
+      if (channel !== controlChannel) {
+        return;
+      }
+
       console.log(
         "Control DataChannel closed."
       );
 
-      // Forget any commands still waiting.
-      commandQueue.length = 0;
-
-      // Release the mouse button in case the client
-      // disconnected in the middle of a drag.
-      window.nexaDesk
-        .mouseUp()
-        .catch((err) => {
-          console.error(
-            "Failed to release mouse button on close:",
-            err
-          );
-        });
-
-      // Release any keys still held down so none stay stuck.
-      window.nexaDesk
-        .releaseAllKeys()
-        .catch((err) => {
-          console.error(
-            "Failed to release keys on close:",
-            err
-          );
-        });
+      releaseRemoteInput();
     }
   );
 
@@ -284,42 +323,62 @@ async function createPeerConnection() {
   screenStream
     .getTracks()
     .forEach((track) => {
-      peerConnection.addTrack(
+      pc.addTrack(
         track,
         screenStream
       );
     });
 
-  peerConnection.addEventListener(
+  pc.addEventListener(
     "connectionstatechange",
     () => {
-      console.log(
-        "WebRTC connection state:",
-        peerConnection.connectionState
-      );
-    }
-  );
+      if (pc !== peerConnection) {
+        return;
+      }
 
-  // Forward ICE candidates to the paired client through signaling.
-  peerConnection.addEventListener(
-    "icecandidate",
-    (event) => {
-      if (
-        event.candidate &&
-        socket.readyState === WebSocket.OPEN
-      ) {
-        socket.send(
-          JSON.stringify({
-            type: "ice-candidate",
-            candidate:
-              event.candidate,
-          })
-        );
+      const state = pc.connectionState;
+
+      console.log("WebRTC connection state:", state);
+
+      clearTimeout(disconnectTimer);
+
+      if (state === "connected") {
+        statusEl.textContent = "Connected. Your screen is being shared.";
+      }
+
+      // "disconnected" often fixes itself, so give it a few seconds.
+      if (state === "disconnected") {
+        statusEl.textContent = "Connection unstable...";
+
+        disconnectTimer = setTimeout(() => {
+          if (pc === peerConnection) {
+            closeConnection();
+            statusEl.textContent = "Connection lost. Waiting again...";
+          }
+        }, 10000);
+      }
+
+      if (state === "failed" || state === "closed") {
+        closeConnection();
+        statusEl.textContent = "Connection lost. Waiting again...";
       }
     }
   );
 
-  return peerConnection;
+  // Forward ICE candidates to the paired client through signaling.
+  pc.addEventListener(
+    "icecandidate",
+    (event) => {
+      if (event.candidate) {
+        sendSignal({
+          type: "ice-candidate",
+          candidate: event.candidate,
+        });
+      }
+    }
+  );
+
+  return pc;
 }
 
 /**
@@ -393,16 +452,7 @@ async function createAndSendOffer() {
     offer
   );
 
-  if (
-    socket.readyState === WebSocket.OPEN
-  ) {
-    socket.send(
-      JSON.stringify({
-        type: "offer",
-        offer: offer,
-      })
-    );
-
+  if (sendSignal({ type: "offer", offer })) {
     console.log("Offer sent.");
   } else {
     console.warn(
@@ -411,173 +461,266 @@ async function createAndSendOffer() {
   }
 }
 
+
 /* ---------------- SIGNALING SERVER ---------------- */
 
-const socket =
-  new WebSocket(SIGNALING_SERVER_URL);
+let socket = null;
+let reconnectDelay = 1000;
+let reconnectTimer = null;
 
-socket.addEventListener(
-  "open",
-  () => {
+// Increases with every new device that asks to join, so an answer to an
+// old approval prompt can be told apart from the current one.
+let joinSequence = 0;
+
+/**
+ * Sends a message to the signaling server if the connection is open.
+ * Returns true if it was sent.
+ */
+function sendSignal(message) {
+  if (socket && socket.readyState === WebSocket.OPEN) {
+    socket.send(JSON.stringify(message));
+    return true;
+  }
+
+  return false;
+}
+
+function registerAsHost() {
+  codeEl.textContent = "------";
+  sendSignal({ type: "host-register" });
+}
+
+function connectSignaling() {
+  clearTimeout(reconnectTimer);
+
+  const ws = new WebSocket(SIGNALING_SERVER_URL);
+  socket = ws;
+
+  ws.addEventListener("open", () => {
+    reconnectDelay = 1000;
+
     statusEl.textContent =
       "Connected. Registering as host...";
 
-    socket.send(
-      JSON.stringify({
-        type: "host-register",
-      })
-    );
-  }
-);
+    registerAsHost();
+  });
 
-socket.addEventListener(
-  "message",
-  async (event) => {
-    const msg =
-      JSON.parse(event.data);
+  ws.addEventListener("message", (event) => {
+    let msg;
 
-    console.log(
-      "[received]",
-      msg.type
-    );
-
-    if (
-      msg.type === "host-registered"
-    ) {
-      statusEl.textContent =
-        "Waiting for a device to connect...";
-
-      codeEl.textContent =
-        msg.code;
-
-      const receivedServers = Array.isArray(msg.iceServers)
-        ? msg.iceServers.filter((server) => {
-            const urls = Array.isArray(server?.urls) ? server.urls : [server?.urls];
-            return urls.some((url) =>
-              typeof url === "string" && /^(stun|stuns|turn|turns):/i.test(url)
-            );
-          })
-        : [];
-
-      iceServers = receivedServers.length > 0
-        ? receivedServers
-        : RTC_CONFIG.iceServers;
-
-      const hasTurnServer = iceServers.some((server) => {
-        const urls = Array.isArray(server?.urls) ? server.urls : [server?.urls];
-        return urls.some((url) => typeof url === "string" && /^turns?:/i.test(url));
-      });
-
-      console.log(
-        hasTurnServer
-          ? "TURN configuration received successfully."
-          : "No TURN server received. Using STUN fallback."
-      );
-
-      if (FORCE_RELAY && !hasTurnServer) {
-        statusEl.textContent = "TURN configuration unavailable. Relay-only mode cannot start.";
-      }
+    try {
+      msg = JSON.parse(event.data);
+    } catch (err) {
+      return;
     }
 
+    if (!msg || typeof msg.type !== "string") {
+      return;
+    }
+
+    // Handled strictly one after another. Otherwise an ICE candidate
+    // could be applied before the answer it belongs to, and be lost.
+    signalChain = signalChain
+      .then(() => handleSignal(msg))
+      .catch((err) => {
+        console.error("Signaling handler failed:", err);
+      });
+  });
+
+  ws.addEventListener("close", () => {
+    if (ws !== socket) {
+      return;
+    }
+
+    joinSequence++;
+
+    // The server drops the room when we disconnect, so the session
+    // is over as well.
+    closeConnection();
+    codeEl.textContent = "------";
+
+    statusEl.textContent =
+      "Disconnected. Reconnecting...";
+
+    // Try again, waiting a little longer each time (up to 15 s).
+    reconnectTimer = setTimeout(connectSignaling, reconnectDelay);
+    reconnectDelay = Math.min(reconnectDelay * 2, 15000);
+  });
+
+  ws.addEventListener("error", () => {
+    // The "close" event that follows handles the retry.
+    statusEl.textContent =
+      "Connection error - check your internet. Retrying...";
+  });
+}
+
+let signalChain = Promise.resolve();
+
+async function requestConnectionApproval(myJoin) {
+  let allowed = false;
+
+  try {
+    allowed = await window.nexaDesk.confirmConnection();
+  } catch (err) {
+    console.error("Approval prompt failed:", err);
+  }
+
+  // A disconnect or a newer join invalidates an approval still on screen.
+  if (myJoin !== joinSequence) return;
+
+  if (!allowed) {
+    sendSignal({ type: "host-reject" });
+    statusEl.textContent = "Connection rejected. Waiting again...";
+    return;
+  }
+
+  statusEl.textContent = "Device connected. Preparing screen stream...";
+
+  try {
+    await createPeerConnection();
+    if (myJoin !== joinSequence) {
+      closeConnection();
+      return;
+    }
+
+    await createAndSendOffer();
+    if (myJoin !== joinSequence) {
+      closeConnection();
+      return;
+    }
+
+    statusEl.textContent = "Device connected. Establishing secure connection...";
+  } catch (err) {
+    console.error("Failed to create WebRTC connection:", err);
+    closeConnection();
+    sendSignal({ type: "host-reject" });
+    statusEl.textContent = "Failed to prepare WebRTC connection.";
+  }
+}
+
+async function handleSignal(msg) {
+  console.log("[received]", msg.type);
+
+  if (msg.type === "host-registered") {
+    if (typeof msg.code !== "string") {
+      return;
+    }
+
+    statusEl.textContent =
+      "Waiting for a device to connect...";
+
+    codeEl.textContent = msg.code;
+
     if (
-      msg.type === "peer-joined"
+      Array.isArray(msg.iceServers) &&
+      msg.iceServers.length > 0
     ) {
-      statusEl.textContent =
-        "Device connected. Preparing screen stream...";
+      iceServers = msg.iceServers;
+    }
 
+    return;
+  }
+
+  if (msg.type === "peer-joined") {
+    const myJoin = ++joinSequence;
+    statusEl.textContent = "A device wants to connect. Waiting for your approval...";
+
+    // Do not await a human decision inside the serialized signaling queue.
+    // This lets peer-disconnected invalidate the request while the dialog is open.
+    void requestConnectionApproval(myJoin);
+    return;
+  }
+
+  if (msg.type === "answer") {
+    // Only a connection that sent an offer and is waiting for the
+    // answer can accept one.
+    if (
+      peerConnection &&
+      peerConnection.signalingState === "have-local-offer"
+    ) {
       try {
-        await createPeerConnection();
-
-        console.log(
-          "WebRTC peer connection created."
+        await peerConnection.setRemoteDescription(
+          msg.answer
         );
 
-        await createAndSendOffer();
+        console.log("Remote description (answer) set.");
 
-        statusEl.textContent =
-          "Device connected. Establishing secure connection...";
+        for (const candidate of pendingCandidates) {
+          await peerConnection
+            .addIceCandidate(candidate)
+            .catch((err) =>
+              console.error("Failed to add ICE candidate:", err)
+            );
+        }
+
+        pendingCandidates = [];
+
+        await applyVideoLimits();
       } catch (err) {
         console.error(
-          "Failed to create WebRTC connection:",
+          "Failed to set remote description:",
           err
         );
-
-        statusEl.textContent =
-          "Failed to prepare WebRTC connection.";
       }
     }
 
-    if (
-      msg.type === "answer"
-    ) {
-      if (peerConnection) {
-        try {
-          await peerConnection.setRemoteDescription(
-            msg.answer
-          );
-
-          // Apply any Android ICE candidates that arrived before its answer.
-          for (const candidate of pendingRemoteCandidates) {
-            try {
-              await peerConnection.addIceCandidate(candidate);
-            } catch (err) {
-              console.warn("Failed to add queued Android ICE candidate:", err);
-            }
-          }
-          pendingRemoteCandidates.length = 0;
-
-          console.log(
-            "Remote description (answer) set."
-          );
-
-          await applyVideoLimits();
-        } catch (err) {
-          console.error(
-            "Failed to set remote description:",
-            err
-          );
-        }
-      }
-    }
-
-    if (
-      msg.type === "ice-candidate"
-    ) {
-      if (!peerConnection || !peerConnection.remoteDescription) {
-        pendingRemoteCandidates.push(msg.candidate);
-      } else {
-        try {
-          await peerConnection.addIceCandidate(msg.candidate);
-        } catch (err) {
-          console.error(
-            "Failed to add ICE candidate:",
-            err
-          );
-        }
-      }
-    }
-
-    if (
-      msg.type === "peer-disconnected"
-    ) {
-      statusEl.textContent =
-        "Device disconnected. Waiting again...";
-    }
+    return;
   }
-);
 
-socket.addEventListener(
-  "close",
-  () => {
+  if (msg.type === "ice-candidate") {
+    if (!peerConnection) {
+      return;
+    }
+
+    if (!peerConnection.remoteDescription) {
+      if (pendingCandidates.length < 100) {
+        pendingCandidates.push(msg.candidate);
+      }
+
+      return;
+    }
+
+    try {
+      await peerConnection.addIceCandidate(
+        msg.candidate
+      );
+    } catch (err) {
+      console.error(
+        "Failed to add ICE candidate:",
+        err
+      );
+    }
+
+    return;
+  }
+
+  if (msg.type === "peer-disconnected") {
+    // Invalidates any approval prompt that is still open.
+    joinSequence++;
+
+    closeConnection();
+
     statusEl.textContent =
-      "Disconnected from signaling server.";
-  }
-);
+      "Device disconnected. Waiting again...";
 
-socket.addEventListener(
-  "error",
-  () => {
-    statusEl.textContent =
-      "Connection error - check the server URL and your internet.";
+    return;
   }
-);
+
+  if (msg.type === "error") {
+    // The unused pairing code timed out: ask for a fresh one.
+    if (msg.reason === "expired") {
+      statusEl.textContent = "Code expired. Getting a new one...";
+      registerAsHost();
+      return;
+    }
+
+    statusEl.textContent = `Server: ${msg.message}`;
+  }
+}
+
+connectSignaling();
+
+// Make sure nothing is left stuck if the window is closed mid-session.
+window.addEventListener("beforeunload", () => {
+  closeConnection();
+});

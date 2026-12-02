@@ -3,6 +3,8 @@ const { contextBridge, ipcRenderer } = require("electron");
 contextBridge.exposeInMainWorld("nexaDesk", {
   getScreenSources: () =>
     ipcRenderer.invoke("get-screen-sources"),
+  confirmConnection: () =>
+    ipcRenderer.invoke("confirm-connection"),
 
   // Mouse
   moveMouse: (x, y) =>
