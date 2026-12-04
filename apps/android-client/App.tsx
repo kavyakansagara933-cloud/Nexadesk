@@ -1003,7 +1003,7 @@ function App() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#14151a',
+    backgroundColor: '#15181c',
   },
   center: {
     flex: 1,
@@ -1025,9 +1025,9 @@ const styles = StyleSheet.create({
     letterSpacing: 4,
     textAlign: 'center',
     paddingVertical: 10,
-    backgroundColor: '#1e1f28',
+    backgroundColor: '#1a1d21',
     borderWidth: 1,
-    borderColor: '#2a2a35',
+    borderColor: '#2a2e33',
     borderRadius: 6,
     color: '#e8e8ea',
   },
@@ -1035,14 +1035,14 @@ const styles = StyleSheet.create({
     marginTop: 16,
     paddingVertical: 12,
     paddingHorizontal: 32,
-    backgroundColor: '#7c9eff',
+    backgroundColor: '#9b82ff',
     borderRadius: 6,
   },
   buttonDisabled: {
     opacity: 0.5,
   },
   buttonText: {
-    color: '#14151a',
+    color: '#15181c',
     fontWeight: '600',
     fontSize: 16,
   },
@@ -1066,7 +1066,7 @@ const styles = StyleSheet.create({
     maxWidth: '90%',
     paddingVertical: 8,
     paddingHorizontal: 14,
-    backgroundColor: 'rgba(20,21,26,0.8)',
+    backgroundColor: 'rgba(21,24,28,0.8)',
     borderRadius: 16,
   },
   pillText: {
@@ -1079,7 +1079,7 @@ const styles = StyleSheet.create({
     top: 12,
     paddingVertical: 8,
     paddingHorizontal: 14,
-    backgroundColor: 'rgba(20,21,26,0.8)',
+    backgroundColor: 'rgba(21,24,28,0.8)',
     borderRadius: 6,
   },
   disconnectBtn: {
@@ -1111,14 +1111,14 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 12,
     alignItems: 'center',
-    backgroundColor: 'rgba(20,21,26,0.85)',
+    backgroundColor: 'rgba(21,24,28,0.85)',
     borderWidth: 1,
-    borderColor: '#2a2a35',
+    borderColor: '#2a2e33',
     borderRadius: 6,
   },
   keyBtnOn: {
-    backgroundColor: '#7c9eff',
-    borderColor: '#7c9eff',
+    backgroundColor: '#9b82ff',
+    borderColor: '#9b82ff',
   },
   keyBtnText: {
     color: '#e8e8ea',
@@ -1126,7 +1126,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   keyBtnTextOn: {
-    color: '#14151a',
+    color: '#15181c',
   },
   disconnectText: {
     color: '#e8e8ea',
