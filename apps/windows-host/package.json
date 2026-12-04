@@ -23,11 +23,13 @@
     ],
     "files": [
       "src/**",
+      "build/icon.png",
       "package.json"
     ],
     "win": {
       "target": "nsis",
-      "signAndEditExecutable": false
+      "signAndEditExecutable": false,
+      "icon": "build/icon.ico"
     },
     "nsis": {
       "oneClick": false,
