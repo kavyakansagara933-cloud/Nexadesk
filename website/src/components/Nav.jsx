@@ -8,8 +8,8 @@ import './Nav.css'
 const LINKS = [
   { href: '#how-it-works', label: 'How it works' },
   { href: '#status', label: 'Status' },
+  { href: '#downloads', label: 'Downloads' },
   { href: RELEASES_URL, label: 'Releases', external: true },
-  { href: '#source', label: 'Source' },
 ]
 
 function Nav() {
