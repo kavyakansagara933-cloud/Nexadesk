@@ -46,6 +46,11 @@
   max-width: 46ch;
 }
 
+.cta__version {
+  margin-top: 1rem;
+  color: color-mix(in srgb, var(--cta-text) 82%, transparent);
+}
+
 .clone-box {
   display: flex;
   align-items: center;
@@ -103,6 +108,7 @@
   z-index: 1;
   margin-top: 0;
   justify-content: flex-start;
+  flex-wrap: wrap;
 }
 
 .cta .btn--primary {

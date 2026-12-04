@@ -419,6 +419,7 @@ function createWindow() {
       width: 420,
       height: 560,
       resizable: false,
+      icon: path.join(__dirname, "..", "build", "icon.png"),
 
       webPreferences: {
         preload:

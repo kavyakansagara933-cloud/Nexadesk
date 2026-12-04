@@ -2,8 +2,10 @@
 import { useState } from 'react'
 import Reveal from './Reveal'
 import {
-  GITHUB_URL,
   RELEASES_URL,
+  WINDOWS_DOWNLOAD_URL,
+  ANDROID_DOWNLOAD_URL,
+  LATEST_RELEASE_VERSION,
   CLONE_COMMAND,
 } from '../siteConfig'
 import './CTA.css'
@@ -22,7 +24,7 @@ function CTA() {
   }
 
   return (
-    <section id="source" className="cta">
+    <section id="downloads" className="cta">
       <Reveal className="container cta__box" as="div">
         <div className="blob-field" aria-hidden="true">
           <span className="blob cta__blob cta__blob--pink" />
@@ -38,7 +40,11 @@ function CTA() {
             Explore the NexaDesk monorepo: the Windows Host, Android
             Client, Browser Test Client and WebSocket Signaling Server.
             Browse the implementation, follow its development or
-            download the published applications.
+            download the latest published applications.
+          </p>
+
+          <p className="cta__version">
+            Current published release: <strong>{LATEST_RELEASE_VERSION}</strong>
           </p>
 
           <div className="clone-box mono">
@@ -87,13 +93,12 @@ function CTA() {
         </div>
 
         <div className="hero__actions cta__actions">
-          <a
-            className="btn btn--primary"
-            href={GITHUB_URL}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Explore the monorepo
+          <a className="btn btn--primary" href={WINDOWS_DOWNLOAD_URL}>
+            Download for Windows
+          </a>
+
+          <a className="btn btn--ghost" href={ANDROID_DOWNLOAD_URL}>
+            Download for Android
           </a>
 
           <a
@@ -102,7 +107,7 @@ function CTA() {
             target="_blank"
             rel="noreferrer"
           >
-            Download releases
+            All releases
           </a>
         </div>
       </Reveal>
